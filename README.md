@@ -65,3 +65,11 @@ Default model `gpt-4o-mini`; set `OPENAI_MODEL` to another chat model your key c
 ## Rules
 
 Members' rows never leave their file; only model updates move. The coordinator uses `neutral_eval.csv` for evaluation only and reports per member. No real data may be added. Keys never in the repo. See the specification for grading.
+
+## Evaluation threshold
+
+The evaluation gate fails below a pass rate of 0.85, which allows at most 3 of our 23 gold questions to fail. We do not use 1.0 because answers that depend on month-level rates and on the language model's wording can vary without anything being wrong. We do not go lower because removing a single core tool from the allow list, such as rank_drivers, fails 6 questions and drops the pass rate to 0.74: at 0.85 that regression turns CI red.
+
+Seeded regression, run on the `seeded-regression` branch so `main` stays green:
+- [Red run](https://github.com/julixlyz08/final-project/actions/runs/46180331423): removed `rank_drivers` from the allow list (commit dbc6ab5). Pass rate 0.74, gate fail.
+- [Green run](https://github.com/julixlyz08/final-project/actions/runs/46180528392): reverted it (commit 78289f7). Pass rate 1.00, gate pass.
