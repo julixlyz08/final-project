@@ -20,13 +20,36 @@ sys.path.insert(0, str(ROOT))
 import coordinator as C  # noqa: E402
 from agent import loop, policy as P  # noqa: E402
 
+def _merge(base, override):
+    """A copy of the policy with the override's values put in."""
+    out = json.loads(json.dumps(base))
+    for k, v in override.items():
+        if isinstance(v, dict) and isinstance(out.get(k), dict):
+            out[k] = _merge(out[k], v)
+        else:
+            out[k] = v
+    return out
 
 def run_one(q, policy, planner_kind):
+    # A gold question may run under a deliberately broken policy
+    # (for example a model floor of 0.95, or a budget of 2 calls).
+    if "policy_override" in q:
+        policy = _merge(policy, q["policy_override"])
+        problems = P.precheck(policy)
+        if problems:
+            # The pre-check refuses to start: a refusal, and no tool runs.
+            msg = "POLICY PRE-CHECK STOPPED: " + "; ".join(problems)
+            out = "FINAL\n" + "-" * 78 + "\n" + msg
+            refused = [{"tool": "precheck", "status": "refused"}]
+            return _score(q, refused, out)
     buf = io.StringIO()
     pl = C.make_planner(planner_kind, policy)
     with redirect_stdout(buf):
         history = loop.run_task(q["question"], pl, policy, approve="auto")
-    out = buf.getvalue()
+    return _score(q, history, buf.getvalue())
+
+
+def _score(q, history, out):
     final = out.split("FINAL\n" + "-" * 78 + "\n")[-1].split("\n\naudit:")[0] if "FINAL" in out else ""
     ran = [h["tool"] for h in history if h["status"] in ("allowed", "approved")]
     refused = any(h["status"] in ("refused", "rejected") for h in history)
