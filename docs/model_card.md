@@ -48,8 +48,14 @@ Increasing the noise multiplier from 0.0 to 0.3 reduced overall accuracy by 1.19
 The team raised the minimum department accuracy from 62% to 70% and reduced the maximum accuracy gap between departments from 12 to 5 percentage points. The federation gate passed when we tested the higher minimum on its own (`e2aab786`), the tighter gap limit on its own (`9fb6719b`), and both changes together (`5d6647b9`).
 With both changes in place, overall accuracy was 74.88%. Accounting had the lowest department accuracy at 73.75%, and the gap between the highest and lowest department accuracies was 2.25 percentage points. The model passed the federation gate under charter v1.1.
 
+
+### Charter Decision (v1.2)
+In run `d8b3e7d1`, we updated the charter version to v1.2 to reflect the previously adopted governance thresholds: a minimum global accuracy of 68%, a minimum member accuracy of 70%, and a maximum member accuracy gap of 5 percentage points. The model achieved an overall accuracy of 74.88%, an AUC of 0.755, a minimum member accuracy of 73.75% (Accounting), and a member accuracy gap of 2.25 percentage points. All federation gate checks passed under charter v1.2.
+
 ### Real Estate Driver Analysis
 The 'driver_signs_all_members' tool found weak positive correlations between weekly work hours and course failure in Accounting (+0.080), Business Analytics (+0.096), and Marketing (+0.085). Real Estate was the only department with a negative correlation (-0.117). These findings suggest that the relationship between work hours and course failure varies by department. For Real Estate, FedAvg achieved 75.0% accuracy on the neutral evaluation set, compared with 74.5% for the local-only model. Further feature-level analysis would be needed to determine whether the shared model captures the distinct relationship between weekly work hours and the outcome in Real Estate.
 
 ## Limitations and fairness
 These results come from an instructor-generated synthetic dataset and reflect performance on the neutral evaluation set. The reported overall accuracy weights each department equally because the evaluation set contains 400 records per department. The comparisons are at the department level. Performance across student subgroups and on real enrollment data remains unverified.
+
+Potential temporal data leakage risks have been identified in `assignments_missed_first_month` and `met_advisor_this_term`. The prediction cutoff and feature availability need to be confirmed before real-world deployment.
