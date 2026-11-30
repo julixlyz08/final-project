@@ -1,6 +1,6 @@
 # Risk register
 
-Nazarian Advising Consortium agent team, agent policy v1.1, charter v1.1. Owner of this register: Salam (diagnostic).
+Nazarian Advising Consortium agent team, agent policy v1.1, charter v1.2. Owner of this register: Salam (diagnostic).
 
 13 rows. Rows marked **(agent)** are risks that exist only because an agent picks and calls tools: rows 1, 2, 3, 6, 11 and 12. Every mitigation names the control and where it lives in the repo (file:line, as of commit `30693d7`). Every number comes from a file in the repo: the model card (`docs/model_card.md`), the `calibration_check` tool, or the evaluation report (`artifacts/eval_report.json`).
 
