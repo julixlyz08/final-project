@@ -1,6 +1,6 @@
 {
   "policy_name": "Nazarian Advising Consortium Analytics Agent Policy",
-  "policy_version": "1.1",
+  "policy_version": "1.2",
   "system": "Nazarian advising consortium analytics agent team",
   "owner": "Accounting Department Advising Office (team: Nazarian Advising Consortium)",
   "approved_by": "Consortium Steering Committee (governance owner: Julie Loyez)",
@@ -10,11 +10,11 @@
                     "compare_members", "rank_drivers", "compare_month_over_month", "segment_rates_all_members",
                     "segment_driver", "driver_signs_all_members", "calibration_check",
                     "model_card_facts", "predict_record", "rank_records_by_risk",
-                    "recommend_action", "refer_to_tutoring", "send_advising_outreach", "notify_instructor"],
-  "approval_required": ["send_advising_outreach", "notify_instructor"],
-  "forbidden_for_any_agent": ["drop_student_from_course", "export_records"],
+                    "recommend_action", "refer_to_tutoring", "send_advising_outreach"],
+  "approval_required": ["send_advising_outreach"],
+  "forbidden_for_any_agent": ["drop_student_from_course", "export_records", "notify_instructor"],
 
-  "record_level_tools": ["predict_record", "rank_records_by_risk", "recommend_action", "refer_to_tutoring", "send_advising_outreach", "notify_instructor"],
+  "record_level_tools": ["predict_record", "rank_records_by_risk", "recommend_action", "refer_to_tutoring", "send_advising_outreach"],
   "max_tool_calls_per_task": 12,
   "max_records_per_task": 3,
   "data_scope": {
