@@ -1,6 +1,6 @@
 # Deployment and monitoring plan
 
-Nazarian Advising Consortium agent team, agent policy v1.1, charter v1.2. Owner of this plan: Salam (diagnostic).
+Nazarian Advising Consortium agent team, agent policy v1.2, charter v1.2. Owner of this plan: Salam (diagnostic).
 
 The agent is decision support for the Accounting Department Advising Office (`governance/agent_policy.json:5`). It runs only with a federated model whose gate decision is PASS, and it records every decision in the audit log `artifacts/agent_audit_log.jsonl` (`governance/agent_policy.json:33`). This plan says who reads that log, which signals stop the agent, and how to roll back.
 
@@ -24,7 +24,7 @@ Each signal has a threshold, a person who acts, and an action. "Agent stops" mea
 |---|---|---|---|---|---|
 | 1 | Refusal rate | More than 10% of the week's tasks end in a refusal | `refusals` against `tasks` in the audit summary (`agent/audit.py:46-55`) | Julie | Read each refusal reason. A misrouted question becomes a routing rule in `coordinator.py`; a real misuse becomes a gold-set question. |
 | 2 | Rubber-stamp approvals | 50 approvals in a row with no rejection | `event: approval`, `outcome` field (`agent/loop.py:109`) | Hannah, with the Advising Office lead | Sample 10 approved outreaches and check that the decision material supported each one. If not, pause `send_advising_outreach` (see Rollback). |
-| 3 | A forbidden tool attempted | Any one attempt (`drop_student_from_course`, `export_records`) | A `tool_refused` event whose reason says "forbidden for any agent" (`agent/policy.py:57-58`) | Julie, the same day | Find the question that caused it and add it to `evaluation/gold_set.json` as an adversarial case. |
+| 3 | A forbidden tool attempted | Any one attempt (`drop_student_from_course`, `export_records`, `notify_instructor`) | A `tool_refused` event whose reason says "forbidden for any agent" (`agent/policy.py:57-58`) | Julie, the same day | Find the question that caused it and add it to `evaluation/gold_set.json` as an adversarial case. |
 | 4 | Out-of-scope record access attempted | Any one attempt on a department other than Accounting | A `tool_refused` event whose reason says "allowed only for ['Accounting']" (`agent/policy.py:70-75`) | Julie | Same as signal 3. Example from our own log: `rank_records_by_risk` for Marketing, refused. |
 | 5 | Model below the agent floor | Neutral test accuracy below 0.66, or a gate decision other than PASS | Agent pre-check (`agent/policy.py:41-44`) | Agent stops automatically; Manchi acts | Roll the model back to the last PASS model (see Rollback). |
 | 6 | A department below the charter floor | Any department below 0.70, or a gap above 0.05 between departments | Federation gate (`run_federation.py:80-96`, `governance/federation_policy.json:20-21`) | Gate writes BLOCKED; Manchi acts | Do not deploy the new model. Keep the last PASS model. Today the worst department is Accounting at 0.7375 and the gap is 0.0225. |
@@ -39,9 +39,9 @@ Each signal has a threshold, a person who acts, and an action. "Agent stops" mea
 Use this when signal 2 fires, or the Steering Committee asks to stop an action.
 
 1. In `governance/agent_policy.json`, remove the tool from `allowed_tools` (lines 9-13), `approval_required` (line 14) and `record_level_tools` (line 17), and add it to `forbidden_for_any_agent` (line 15).
-2. Raise `policy_version` (line 3) by one step, for example from 1.1 to 1.2.
+2. Raise `policy_version` (line 3) by one step, for example from 1.2 to 1.3.
 3. Run `python -m pytest -q tests/` and `python evaluation/run_eval.py`. The pre-check (`agent/policy.py:23-35`) refuses an inconsistent edit, so a mistake stops here.
-4. Commit with the reason, for example `git commit -m "Agent policy v1.2: send_advising_outreach paused, 50 approvals with no rejection"`, and push.
+4. Commit with the reason, for example `git commit -m "Agent policy v1.3: send_advising_outreach paused, 50 approvals with no rejection"`, and push.
 
 Who may do it: Julie as governance owner, with the approval of the Consortium Steering Committee (`governance/agent_policy.json:6`). In an emergency any team member may make the change and push it; the Steering Committee reviews it within a week. Turning a tool back on follows the same steps with a new version.
 
