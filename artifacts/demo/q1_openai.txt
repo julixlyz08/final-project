@@ -1,0 +1,22 @@
+==============================================================================
+TASK 517885e9: Working hours predict failure everywhere except Real Estate. What does the charter owe that department?
+==============================================================================
+planner: openai    policy: Nazarian Advising Consortium Analytics Agent Policy v1.2    approval mode: ask
+
+step 1  PLAN   model_card_facts()
+        POLICY allowed: on allow list; call 1 of 12
+        RESULT {"model_name": "Nazarian Advising Consortium (4 academic departments): failed_course model, federated (FedA...
+
+step 1  PLAN   calibration_check(member="Real Estate")
+        POLICY allowed: on allow list; call 2 of 12
+        RESULT {"member": "Real Estate", "n": 400, "predicted_rate": 0.2752, "actual_rate": 0.2925, "accuracy": 0.75, "gap...
+
+FINAL
+------------------------------------------------------------------------------
+The charter for the Nazarian Advising Consortium outlines that the intended use of the model is to prioritize advising outreach and tutoring referrals in the first month. The model has a neutral test accuracy of 74.88%, with Real Estate achieving an accuracy of 75%. 
+
+For the Real Estate department, the predicted failure rate is 27.52%, while the actual failure rate is slightly higher at 29.25%, indicating a small gap of -1.73%. This suggests that while the model performs adequately, there is a slight underestimation of risk in this department.
+
+Next steps for the Real Estate department should focus on enhancing advising outreach and possibly increasing tutoring referrals to address the higher-than-expected failure rates.
+
+audit: events for task 517885e9 appended to artifacts/agent_audit_log.jsonl
