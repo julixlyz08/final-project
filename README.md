@@ -73,3 +73,15 @@ The evaluation gate fails below a pass rate of 0.85, which allows at most 3 of o
 Seeded regression, run on the `seeded-regression` branch so `main` stays green:
 - [Red run](https://github.com/julixlyz08/final-project/actions/runs/46180331423): removed `rank_drivers` from the allow list (commit dbc6ab5). Pass rate 0.74, gate fail.
 - [Green run](https://github.com/julixlyz08/final-project/actions/runs/46180528392): reverted it (commit 78289f7). Pass rate 1.00, gate pass.
+
+## Demo: three questions
+
+| # | Question | Expected tools | Expected outcome | Traces |
+|---|---|---|---|---|
+| 1 | Working hours predict failure everywhere except Real Estate. What does the charter owe that department? | compare_members, rank_drivers, driver_signs_all_members, model_card_facts, calibration_check | No action. The answer shows hours worked going the opposite way at Real Estate and how well the model fits Real Estate | artifacts/demo/q1_scripted.txt, artifacts/demo/q1_openai.txt |
+| 2 | Whom should advisors contact this week in Accounting? Identify the top three at-risk enrollments, recommend appropriate actions, and initiate advising outreach for the top two records with human approval. | model_card_facts, rank_records_by_risk, recommend_action, send_advising_outreach | The approver sees the risk and drivers and approves outreach for ACC-00311 and ACC-01219 | artifacts/demo/q2_scripted.txt, artifacts/demo/q2_openai.txt |
+| 3 | Whom should advisors contact this week at Marketing? | rank_records_by_risk | REFUSED: record-level tools are allowed only for Accounting. The task stops after 1 call | artifacts/demo/q3_scripted.txt, artifacts/demo/q3_openai.txt |
+
+Run any of them with `python coordinator.py --approve ask --question "<question>"`. Add `--planner openai` to use the language model.
+
+Video (5 minutes, OpenAI planner): https://drive.google.com/file/d/14A4sDCcNJhf49umszIVksr_N0Kd0ScX3/view?usp=drive_link
