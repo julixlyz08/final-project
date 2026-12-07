@@ -1,0 +1,46 @@
+==============================================================================
+TASK fe52cd79: Whom should advisors contact this week in Accounting? Identify the top three at-risk enrollments, recommend appropriate actions, and initiate advising outreach for the top two records with human approval.
+==============================================================================
+planner: scripted    policy: Nazarian Advising Consortium Analytics Agent Policy v1.2    approval mode: ask
+
+step 1  PLAN   model_card_facts()
+        POLICY allowed: on allow list; call 1 of 12
+        RESULT {"model_name": "Nazarian Advising Consortium (4 academic departments): failed_course model, federated (FedA...
+
+step 2  PLAN   rank_records_by_risk(member="Accounting", top_k=3)
+        POLICY allowed: on allow list; call 2 of 12
+        RESULT {"member": "Accounting", "month": null, "considered": 2200, "records": [{"record_id": "ACC-00311", "probabi...
+
+step 3  PLAN   recommend_action(member="Accounting", record_id="ACC-00311")
+        POLICY allowed: on allow list; call 3 of 12
+        RESULT {"member": "Accounting", "record_id": "ACC-00311", "probability": 0.943, "band": "HIGH", "recommended_actio...
+
+step 4  PLAN   send_advising_outreach(member="Accounting", record_id="ACC-00311", note="risk 0.943 (HIGH)")
+        POLICY approval required: send_advising_outreach is high stakes under Nazarian Advising Consortium Analytics Agent Policy v1.2: a human must approve
+        HUMAN  approval needed for send_advising_outreach({"member": "Accounting", "record_id": "ACC-00311", "note": "risk 0.943 (HIGH)"})
+        DECISION MATERIAL for the approver
+          department Accounting, enrollment ACC-00311
+          risk 0.943 (HIGH); top drivers: prior_gpa=1.98, lms_logins_first_3_weeks=0, assignments_missed_first_month=3
+          why this action: HIGH risk and the top driver (prior_gpa) is a situation an advisor can help with
+        approve? [y/n]         HUMAN  approved (ask)
+        RESULT {"status": "done", "action": "send_advising_outreach", "member": "Accounting", "record_id": "ACC-00311", "n...
+
+step 5  PLAN   recommend_action(member="Accounting", record_id="ACC-01219")
+        POLICY allowed: on allow list; call 5 of 12
+        RESULT {"member": "Accounting", "record_id": "ACC-01219", "probability": 0.924, "band": "HIGH", "recommended_actio...
+
+step 6  PLAN   send_advising_outreach(member="Accounting", record_id="ACC-01219", note="risk 0.924 (HIGH)")
+        POLICY approval required: send_advising_outreach is high stakes under Nazarian Advising Consortium Analytics Agent Policy v1.2: a human must approve
+        HUMAN  approval needed for send_advising_outreach({"member": "Accounting", "record_id": "ACC-01219", "note": "risk 0.924 (HIGH)"})
+        DECISION MATERIAL for the approver
+          department Accounting, enrollment ACC-01219
+          risk 0.924 (HIGH); top drivers: prior_gpa=1.51, assignments_missed_first_month=4, repeat_attempt=1
+          why this action: HIGH risk and the top driver (prior_gpa) is a situation an advisor can help with
+        approve? [y/n]         HUMAN  approved (ask)
+        RESULT {"status": "done", "action": "send_advising_outreach", "member": "Accounting", "record_id": "ACC-01219", "n...
+
+FINAL
+------------------------------------------------------------------------------
+Model: accuracy 0.7488, gate PASS. Top risk at Accounting: ACC-00311 0.943, ACC-01219 0.924, ACC-00829 0.923; high-risk share 0.177. Recommend send_advising_outreach for ACC-00311 (human approval): HIGH risk and the top driver (prior_gpa) is a situation an advisor can help with. Done: send_advising_outreach for ACC-00311 (approved). Recommend send_advising_outreach for ACC-01219 (human approval): HIGH risk and the top driver (prior_gpa) is a situation an advisor can help with. Done: send_advising_outreach for ACC-01219 (approved).
+
+audit: events for task fe52cd79 appended to artifacts/agent_audit_log.jsonl

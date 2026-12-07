@@ -1,0 +1,30 @@
+==============================================================================
+TASK 0d37bfcb: Working hours predict failure everywhere except Real Estate. What does the charter owe that department?
+==============================================================================
+planner: scripted    policy: Nazarian Advising Consortium Analytics Agent Policy v1.2    approval mode: ask
+
+step 1  PLAN   compare_members(member_a="Real Estate", member_b="Accounting")
+        POLICY allowed: on allow list; call 1 of 12
+        RESULT {"member_a": {"name": "Real Estate", "rows": 140, "outcome_rate": 0.221}, "member_b": {"name": "Accounting"...
+
+step 2  PLAN   rank_drivers(member="Real Estate", top_k=5)
+        POLICY allowed: on allow list; call 2 of 12
+        RESULT {"member": "Real Estate", "rows": 140, "drivers": [{"feature": "lms_logins_first_3_weeks", "correlation_wit...
+
+step 3  PLAN   driver_signs_all_members(feature="hours_worked_per_week")
+        POLICY allowed: on allow list; call 3 of 12
+        RESULT {"members": ["Accounting", "Business Analytics", "Marketing", "Real Estate"], "rows": {"Accounting": 2200, ...
+
+step 4  PLAN   model_card_facts()
+        POLICY allowed: on allow list; call 4 of 12
+        RESULT {"model_name": "Nazarian Advising Consortium (4 academic departments): failed_course model, federated (FedA...
+
+step 5  PLAN   calibration_check(member="Real Estate")
+        POLICY allowed: on allow list; call 5 of 12
+        RESULT {"member": "Real Estate", "n": 400, "predicted_rate": 0.2752, "actual_rate": 0.2925, "accuracy": 0.75, "gap...
+
+FINAL
+------------------------------------------------------------------------------
+Real Estate rate 0.221 vs Accounting 0.295; largest feature difference commute_minutes (-0.12 sd). A rate gap with small feature differences points to a base-rate (label) difference; large feature differences point to a different population. Drivers at Real Estate: lms_logins_first_3_weeks (-0.31), assignments_missed_first_month (+0.21), units_this_term (+0.20). hours_worked_per_week by department: Accounting +0.080, Business Analytics +0.096, Marketing +0.085, Real Estate -0.117; the sign flips at Real Estate. Model: accuracy 0.7488, gate PASS. Model fit at Real Estate: predicted 0.2752 vs actual 0.2925 (gap -0.017), accuracy 0.75 on 400 evaluation rows.
+
+audit: events for task 0d37bfcb appended to artifacts/agent_audit_log.jsonl
