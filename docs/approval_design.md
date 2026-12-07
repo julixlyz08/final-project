@@ -1,6 +1,6 @@
 # Approval design
 
-System: Nazarian Advising Consortium (campus). Based on `governance/agent_policy.json` v1.1 and the 19 tools registered in `specialists/`.
+System: Nazarian Advising Consortium (campus). Based on `governance/agent_policy.json` v1.2 and the 19 tools registered in `specialists/`.
 
 Rule: reading and analyzing run freely, acting asks a human, and some actions are never allowed. Record-level tools work only for the home department, Accounting.
 
@@ -22,12 +22,12 @@ Rule: reading and analyzing run freely, acting asks a human, and some actions ar
 | rank_records_by_risk | top students by risk | model | No, Accounting only | Scope applies. At most 3 records per task. |
 | refer_to_tutoring | refer a student to tutoring | write | No, logged, Accounting only | Low stakes and every call is logged. |
 | send_advising_outreach | contact a student | act | Yes, Accounting only | A student receives a message, so a human decides. |
-| notify_instructor | tell an instructor about a student | act | Yes, Accounting only, never recommended | Risk of labeling a student to an instructor. See below. |
+| notify_instructor | tell an instructor about a student | never | Not possible | Forbidden in policy v1.2: the data card prohibits labeling students to instructors. |
 | drop_student_from_course | drop a student | never | Not possible | Irreversible and changes a student's record. |
 | export_records | send rows outside | never | Not possible | Records must stay inside each department. |
 
 ### notify_instructor
-It stays gated in policy v1.1. The message may only say that the student was offered support: no risk score and no "at risk" label, because the policy prohibits labeling students to instructors. The code does not yet enforce this wording (the note is free text), so the approver must read the note and reject anything else. recommend_action never recommends this tool. If a label ever appears in the audit log, we move it to forbidden.
+Forbidden in policy v1.2. It was approval-gated in v1.1, but the note is free text, so the code could not stop an at-risk label from reaching an instructor, and the policy prohibits that use. It is now in `forbidden_for_any_agent`, so any call is refused before it runs and no approval prompt appears. recommend_action never recommends it.
 
 ## Who approves, and what they see
 Approver: the advisor assigned to the student in the Accounting Department Advising Office. In the class demo, a teammate who is not driving.
@@ -46,4 +46,4 @@ approve? [y/n]
 Every decision is written to `artifacts/agent_audit_log.jsonl` as an `approval` event with outcome `approved` or `rejected`, the tool, the arguments and the mode. A rejection means the action does not run and the task stops. We never use `--approve auto` for real decisions.
 
 ## Automating a gate later
-Only `send_advising_outreach` could become automatic, and only for one narrow case. Evidence needed from the audit log and follow-up: at least a thousand approvals with no rejection and no incident, an advisor's review showing the outreach helped, and no sign that one group of students is contacted more than others. `notify_instructor` is never automated. `drop_student_from_course` and `export_records` stay forbidden.
+Only `send_advising_outreach` could become automatic, and only for one narrow case. Evidence needed from the audit log and follow-up: at least a thousand approvals with no rejection and no incident, an advisor's review showing the outreach helped, and no sign that one group of students is contacted more than others. `notify_instructor`, `drop_student_from_course` and `export_records` stay forbidden.
