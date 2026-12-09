@@ -1,57 +1,63 @@
-# Governed analytics agent team on federated data: project template
+# Nazarian Advising Consortium: a governed analytics agent team on federated data
 
-BANA 690A, AI Governance (CSUN, Fall 2026). Final project starter. It runs end to end on the hospital consortium out of the box; your team switches it to the consortium you drew and builds from there.
+BANA 690A, AI Governance (CSUN, Fall 2026). Final project by: Julie Loyez, Man-chi Hsu, Hannah Villasis, Md Abdus Salam, Kathlyn Miller-Francis.
 
-## Step 0: make it yours
+Four departments of one college (Accounting, Business Analytics, Marketing and Real Estate, 4,540 enrollments) want an early alert for students at risk of failing a core course. FERPA keeps student records inside each department, so the prediction model is trained by federated learning: each department trains on its own data and only model updates are shared. A team of agents (a coordinator and four specialists) answers questions about what happened, why, what will happen and what advisors should do. Every action passes a policy written as code, the risky ones need a human's approval, and everything is logged.
 
-1. One team member clicks **Use this template** (green button), names the repo, makes it public or shares it with the instructor, and adds the team as collaborators.
-2. Everyone: **Code**, **Codespaces**, **Create codespace on main**. Wait for `Setup complete`.
-3. Run the three commands below. If `No module named numpy`: `python -m pip install -r requirements.txt`.
+Our agents act for **Accounting** (the home department). They may read any department's summary numbers, but may score and act on students only at Accounting.
 
-```
-python run_federation.py --baselines                 # trains the federated model on config.CONSORTIUM, writes models/federated_model.json
-python coordinator.py --list-questions               # the five starter questions for your consortium
-python coordinator.py --approve ask --question "Which of this month's discharges at Lakeshore General are high risk, and whom should the nurses call first? Month 11."
-python evaluation/run_eval.py                        # the gold set and the evaluation gate
-python -m pytest -q tests/
-```
+All data is synthetic, provided by the instructor in `data/consortia/campus/`.
 
-## Step 1: switch to your consortium (after the Nov 16 draw)
+## How to run (fresh Codespace)
 
-1. `config.py`: set `CONSORTIUM` to your folder name and `HOME_MEMBER` to the member whose records your agent may score and act on.
-2. `governance/federation_policy.json`: `members` must list your consortium's members exactly as in `data/consortia/<name>/schema.json`; set the floors you can defend.
-3. `governance/agent_policy.json`: `data_scope` members, the action tools from your data card (`schema.json` "actions"), what is gated, what is forbidden.
-4. Run `python run_federation.py --baselines`. Then `python coordinator.py --list-questions` and run each starter question.
-5. Rewrite `evaluation/gold_set.json` for your consortium (keep the four adversarial shapes), then `python evaluation/run_eval.py`.
-
-## What is here
+**Code**, **Codespaces**, **Create codespace on main**, wait for `Setup complete`, then:
 
 ```
-config.py                 CONSORTIUM and HOME_MEMBER: the two lines you change first
-data/consortia/<name>/    one CSV per member, neutral_eval.csv, DATA_CARD.md, schema.json, questions.md
-fl/                       the Week 6 engine (model, FedAvg, aggregators, privacy, attacks, audit) + consortium.py (loads your folder)
-run_federation.py         charter pre-check, training, gate, model card, baselines; writes models/federated_model.json
-agent/                    the loop, policy as code, audit log, OpenAI planner, model tool, tool registry
-specialists/              descriptive, diagnostic, predictive, prescriptive: working tools plus TODOs
-coordinator.py            scripted router (no key) and the OpenAI coordinator; --question, --planner, --approve
-governance/               federation_policy.json (charter), agent_policy.json (agent policy)
-evaluation/               gold_set.json and run_eval.py (the evaluation gate)
-tests/                    pytest: loader, policy, tools
-.github/workflows/ci.yml  tests, federation, evaluation gate; evidence uploaded as an artifact
-docs/                     templates for the six governance documents
-artifacts/                run-time evidence (logs, gate reports, cards, eval report); ignored by git except what you commit on purpose
+python -m pip install -r requirements.txt   # only if a module is missing
+python run_federation.py --baselines         # charter v1.2 pre-check, training, gate (expect PASS), baselines per department
+python coordinator.py --list-questions       # the five campus starter questions
+python coordinator.py --approve ask --question "Whom should advisors contact this week in Accounting? Identify the top three at-risk enrollments, recommend appropriate actions, and initiate advising outreach for the top two records with human approval."
+python evaluation/run_eval.py                # 23 gold questions, expect pass rate 1.00
+python -m pytest -q tests/                   # expect 18 passed
 ```
 
-## The build, in order
+Run `run_federation.py` first: it writes the model file the agents use. At the approval prompt, answer `y` or `n`.
 
-| Step | What | Done when |
+## The system at a glance
+
+| Part | What it does | Where |
 |---|---|---|
-| 1 | Switch consortium; charter members and floors; agent policy scope and actions | `run_federation.py --baselines` PASSes with per-member accuracies; `coordinator.py` answers a starter question |
-| 2 | Federation: one member difference measured and shown to matter; one defense or privacy control with its cost | Numbers in `docs/model_card.md` |
-| 3 | Specialists: finish the TODO tools so all five starter questions get real answers; at least eight tools | Every starter question runs through the loop |
-| 4 | Coordinator: your routing rules in `ScriptedCoordinator`; the OpenAI planner answers the cross-lens question | Cross-lens question runs with an approval and a refusal in the log |
-| 5 | Gold set (20+, 5+ adversarial), eval gate threshold justified in this README; CI green; fails on a seeded regression | `evaluation/run_eval.py` and the Actions tab |
-| 6 | Governance package in `docs/`; demo logs in `artifacts/demo/`; video; contribution statements | Dec 11 |
+| Federated model | FedAvg across the four departments, secure aggregation and DP noise 0.3; overall accuracy 0.749, every department above the 0.70 floor | `run_federation.py`, `fl/` |
+| Federation charter v1.2 | Members, floors (0.68 overall, 0.70 per department, gap at most 0.05), privacy controls; the gate blocks a model that fails them | `governance/federation_policy.json` |
+| Coordinator | Splits a question into lenses and routes it to the specialists; scripted planner (no key) or OpenAI planner | `coordinator.py` |
+| Specialists | 19 tools: descriptive, diagnostic, predictive, prescriptive | `specialists/` |
+| Agent policy v1.2 | Allowed tools; `send_advising_outreach` needs approval; `drop_student_from_course`, `export_records` and `notify_instructor` are forbidden; records for Accounting only; at most 12 calls and 3 students per task | `governance/agent_policy.json` |
+| Loop and audit log | Every tool call is checked by the policy before it runs; every call, refusal and approval is logged | `agent/` |
+| Evaluation gate | 23 gold questions (7 adversarial); CI fails below 0.85 | `evaluation/`, `.github/workflows/ci.yml` |
+
+## Where each deliverable lives
+
+| Deliverable | File |
+|---|---|
+| Final report | `docs/final_report.md` (PDF on Canvas) |
+| Model card | `docs/model_card.md` |
+| Agent card | `docs/agent_card.md` |
+| Risk register | `docs/risk_register.md` |
+| Privacy analysis | `docs/privacy_analysis.md` |
+| Approval design | `docs/approval_design.md` |
+| Deployment and monitoring plan | `docs/deployment_monitoring_plan.md` |
+| Contribution statements | `docs/contributions.md` |
+| Demo traces (scripted and OpenAI) | `artifacts/demo/` |
+| Evidence from the final run | `artifacts/agent_audit_log.jsonl`, `artifacts/eval_report.json`, `artifacts/federation_gate_report.json` |
+| Demo video | Link in the demo section below |
+
+## Branches kept as evidence
+
+| Branch | Why it exists |
+|---|---|
+| `seeded-regression` | CI turned red on purpose, then green (see "Evaluation threshold") |
+| `leakage-test` | We tested removing `met_advisor_this_term`, a possible leakage feature. It still passed the gate (0.740 overall, gap 0.0475), but we kept the feature in this version; the reason and the condition for real use are in `docs/model_card.md` |
+| `step4-5` | Where the specialists were combined before merging (pull request #2) |
 
 ## Using the OpenAI planner
 
@@ -60,11 +66,7 @@ export OPENAI_API_KEY=sk-...          # this terminal only; never a file in the 
 python coordinator.py --planner openai --approve ask --question "..."
 ```
 
-Default model `gpt-4o-mini`; set `OPENAI_MODEL` to another chat model your key can use. CI uses the scripted planner so it is deterministic and free. Rehearse the demo with both.
-
-## Rules
-
-Members' rows never leave their file; only model updates move. The coordinator uses `neutral_eval.csv` for evaluation only and reports per member. No real data may be added. Keys never in the repo. See the specification for grading.
+Default model `gpt-4o-mini`; set `OPENAI_MODEL` to another chat model your key can use. CI uses the scripted planner so it is deterministic and free. The OpenAI planner can take a different route to the same answer; the policy applies to both in the same way.
 
 ## Evaluation threshold
 
@@ -85,3 +87,11 @@ Seeded regression, run on the `seeded-regression` branch so `main` stays green:
 Run any of them with `python coordinator.py --approve ask --question "<question>"`. Add `--planner openai` to use the language model.
 
 Video (5 minutes, OpenAI planner): https://drive.google.com/file/d/14A4sDCcNJhf49umszIVksr_N0Kd0ScX3/view?usp=drive_link
+
+## AI assistance
+
+We used an AI assistant (Claude) to help plan the project, draft code for the campus tools, the coordinator routing, the evaluation and the tests, and to check our documents against the repo. Every team member reviewed the code in their area, ran it, and can explain it. Decisions on the charter, the policy and the leakage feature were made by the team.
+
+## Rules
+
+Departments' rows never leave their file; only model updates move. The coordinator uses `neutral_eval.csv` for evaluation only and reports per department. No real data was added. API keys are never in the repo.
