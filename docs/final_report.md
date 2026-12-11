@@ -33,8 +33,88 @@ The consortium came with five starter questions, one per lens (`data/consortia/c
 We replaced starter question 4 in the demo and the evidence run with: "Whom should advisors contact this week in Accounting? Identify the top three at-risk enrollments, recommend appropriate actions, and initiate advising outreach for the top two records with human approval." The starter wording names no department, while our agents may act only at Accounting, and the policy allows at most 3 student records per task (`governance/agent_policy.json:19`). The new wording names the department and asks for three records, so a run shows the full chain: ranking, a recommendation and two approval prompts (`artifacts/demo/q2_scripted.txt`). We added a third demo question that is not a starter question, "Whom should advisors contact this week at Marketing?", to show a refusal (`artifacts/demo/q3_scripted.txt`). Therefore the three demo questions cover one answer with no action, one action approved by a human and one refusal.
 
 ## 3. The federation (2 pages)
-Baselines per member: local only, FedAvg, centralized. The member differences you found and how you found them (which tools, which signs). The one difference that changed a conclusion, and the charter line it produced. The privacy or defense control you measured and its cost per member. The final charter version and the gate result (artifact: federation_gate_report.json, federated_model_card.md).
+### 3.1 Baseline Comparison
 
+The Nazarian Advising Consortium makes use of federated learning to create a shared predictive model for course failure without compromising the autonomy of departments in managing their own datasets. Three training strategies were evaluated: local-only training, Federated Averaging (FedAvg), and centralized training. In local-only training, each department trains its own model. FedAvg allows departments to share model updates without sharing their raw student records. Centralized training serves as an experimental performance benchmark.
+
+The baseline experiment, run `9404116a` under charter v1.0, used 15 federation rounds, a maximum of five local epochs, mean aggregation, clipping at 2.0, secure aggregation, and a DP noise multiplier of 0.3 (`docs/model_card.md`, Appendix A).
+
+| Department | Local Only | FedAvg | Centralized | Gain from FedAvg (pp) |
+|---|---:|---:|---:|---:|
+| Accounting | 74.8% | 73.8% | 75.0% | -1.0 |
+| Business Analytics | 74.8% | 76.0% | 75.2% | +1.2 |
+| Marketing | 74.3% | 74.8% | 75.2% | +0.5 |
+| Real Estate | 74.5% | 75.0% | 78.2% | +0.5 |
+| Overall | N/A | 74.9% | 75.9% | N/A |
+
+*Source: `docs/model_card.md`, run `9404116a`, charter v1.0. Gain represents the difference between FedAvg and local-only accuracy in percentage points.*
+
+The FedAvg model achieved an overall accuracy of 74.88% and an AUC of 0.755. Business Analytics had the largest improvement over its local model, with an increase of 1.2 percentage points. Marketing and Real Estate both gained 0.5 percentage points. Accounting was the only department whose accuracy decreased, by 1 percentage point. Each department was evaluated on 400 records from the neutral evaluation dataset. The differences are relatively small, so we cannot conclude that FedAvg consistently improves model accuracy across all departments.
+
+Although Accounting did not see an immediate increase in accuracy, its participation remains reasonable because the federation provides a shared learning framework and common governance standards without pooling departmental training records. Therefore, the charter should consider the performance of each department rather than relying solely on overall accuracy.
+
+### 3.2 Departmental Differences and Driver Analysis
+
+We used the `driver_signs_all_members` tool to compare the relationship between weekly work hours and course failure across the four departments. We found weak positive correlations in three departments. Compared to Accounting (+0.080), Business Analytics (+0.096), and Marketing (+0.085), Real Estate was the only department with a negative correlation (−0.117), as reported in `docs/model_card.md`.
+
+This finding suggests that the relationship between weekly work hours and course failure may depend on the department. Real Estate also has the smallest training dataset, so we wanted to understand whether the shared model could capture its different patterns.
+
+For Real Estate, the local model achieved 74.5% accuracy, compared with 75.0% using FedAvg and 78.2% using centralized training (`docs/model_card.md`, run `9404116a`). Although FedAvg performed better than the local model, this does not indicate that the model correctly captures the relationship between work hours and course failure.
+
+We also developed the `calibration_check` tool to compare predicted failure rates with actual failure rates for each department. Therefore, we should evaluate each department separately instead of assuming that the shared model works equally well for all members.
+
+### 3.3 Charter Revision and Governance Decision
+
+The original charter required every department to achieve at least 62% accuracy. When we reviewed the baseline results, we noticed that all four departments were already well above this requirement. We wanted to see whether the gate would reject a model that did not meet a stricter departmental accuracy requirement.
+
+We increased the minimum member accuracy from 62% to 74%. In run `f6780136`, the overall accuracy stayed at 74.88%, which was 6.88 percentage points above the global requirement of 68%. However, Accounting achieved 73.75%, which was below the new member requirement. Therefore, the federation gate returned `BLOCKED` (`docs/model_card.md`).
+
+This result showed that a model could meet the overall accuracy requirement while still failing to meet an individual department's requirement.
+
+Based on our findings, we made two changes to charter v1.1:
+
+- Increased `min_member_accuracy` from 0.62 to 0.70.
+- Reduced `max_member_accuracy_gap` from 0.12 to 0.05.
+
+We tested the higher minimum separately (run `e2aab786`), the smaller accuracy gap separately (run `9fb6719b`), and both changes together (run `5d6647b9`). All three experiments passed the federation gate, as recorded in `docs/model_card.md`.
+
+Therefore, we kept both changes in charter v1.1 to establish stricter departmental performance requirements and limit accuracy differences between departments. These requirements were retained in charter v1.2 (`governance/federation_policy.json`).
+
+### 3.4 Privacy and Predictive Performance
+
+We tested three DP noise multipliers to determine the impact of noise on model accuracy. We kept secure aggregation enabled and set the minimum member accuracy at 62% during these experiments. The noise multipliers were 0.0, 0.3, and 1.0, associated with runs `5f0cc606`, `9404116a`, and `009d2831` (`docs/model_card.md`).
+
+When we increased the DP noise multiplier from 0.0 to 0.3, overall accuracy decreased from 76.06% to 74.88%, a reported loss of 1.19 percentage points. However, the impact was different for each department:
+
+- Accounting lost 1.25 percentage points.
+- Business Analytics gained 0.25 percentage points.
+- Marketing lost 1.00 percentage point.
+- Real Estate lost 2.75 percentage points.
+
+Real Estate's accuracy decreased the most. This was an important finding because Real Estate already had the smallest training dataset among the four departments.
+
+We then increased the noise multiplier to 1.0. Overall accuracy dropped to 68.06%, and departmental accuracies were 65.75% for Accounting, 68.25% for Business Analytics, 70.50% for Marketing, and 67.75% for Real Estate. All four departments performed worse than their local models. Although the gate passed under the original charter, these results would not meet the current minimum member accuracy requirement of 70%.
+
+Therefore, we decided to keep the DP noise multiplier at 0.3 as a compromise between privacy protection and model accuracy. Real Estate requires additional attention because it experienced the largest accuracy loss when moderate noise was introduced.
+
+*Source: `docs/model_card.md` and `docs/privacy_analysis.md` (Appendix D).*
+
+### 3.5 Final Charter and Federation Gate Result
+
+In charter v1.2, we retained the minimum global accuracy requirement of 68%, the minimum member accuracy requirement of 70%, and the maximum member accuracy gap of 5 percentage points (`governance/federation_policy.json`).
+
+We ran the federation under charter v1.2 (run `d8b3e7d1`) to verify whether the model met the revised requirements. The results were:
+
+- Overall accuracy: 74.88%
+- AUC: 0.755
+- Lowest member accuracy: 73.75% (Accounting)
+- Member accuracy gap: 2.25 percentage points
+
+All six federation gate checks passed, and the final decision was `PASS` (`artifacts/federation_gate_report.json`). Compared with the original baseline, the model maintained the same overall accuracy while meeting stricter governance requirements.
+
+We also conducted a data leakage test to investigate potential leakage risks associated with `assignments_missed_first_month` and `met_advisor_this_term`. The test showed only a slight decrease in model accuracy, so we decided to retain the original model configuration. The use of these features depends on their availability at the intended prediction time.
+
+Therefore, we retained the revised charter requirements and the current model configuration. The final results confirmed that the federated model maintained its predictive performance while meeting the stricter governance requirements under charter v1.2.
 ## 4. The agent team (2 pages)
 Architecture: coordinator, four specialists, the tools table with kinds. One real cross-lens trace from your system (artifact: artifacts/demo/). The two planners compared: routes, tool counts, pass rates. What the language model did that the rule book did not, for better and for worse.
 
@@ -61,7 +141,7 @@ The evidence log holds 27 tasks with 8 refusals: 4 forbidden actions (2 attempts
 
 ### Privacy
 
-(Manchi: privacy in brief goes here.)
+The federation keeps each department's student records in its own dataset and shares only model updates, with clipping at 2.0, secure aggregation enabled, and a DP noise multiplier of 0.3 (`governance/federation_policy.json`). These controls do not eliminate the risks of gradient reconstruction, membership inference, or model poisoning, and the coordinator still has access to the aggregated model and the neutral evaluation dataset. Increasing the DP noise multiplier from 0.0 to 0.3 reduced overall accuracy by 1.19 percentage points and Real Estate's accuracy by 2.75 percentage points (`docs/model_card.md`, runs `5f0cc606` and `9404116a`); the remaining privacy risks, including the absence of a formal differential privacy guarantee, should be reviewed and accepted by the Consortium Steering Committee before deployment (`docs/privacy_analysis.md`, Appendix D).
 
 ### Monitoring
 
