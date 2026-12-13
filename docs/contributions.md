@@ -37,3 +37,15 @@ What I decided: I argued for increasing `min_member_accuracy` from 0.62 to 0.70 
 What I learned: Overall accuracy alone is not enough to determine whether a shared model works well for every department. Our privacy experiments also showed that adding the same amount of noise can affect departments differently, especially Real Estate, which had the smallest training dataset.
 
 What I would do differently: I would define the prediction cutoff and check feature availability before training the model. I would also establish departmental accuracy requirements earlier in the project rather than revising them after reviewing the baseline results.
+
+## Kathlyn Miller, KathlynMiller
+
+What I built (files and tools by name): My author log shows commit `8ab54db` (git log --author="KathlynMiller"), which adds two descriptive tools in `specialists/descriptive.py`. `segment_rates_all_members` calculates segment counts and failure rates separately from each department's own rows, without pooling them; gold question q05 uses it (artifacts/eval_report.json). `compare_month_over_month` compares a department's rate for a specified month with the immediately preceding month and returns aggregate counts and rates; gold question q07 uses it (artifacts/eval_report.json).
+
+What I decided: I kept both descriptive tools aggregate-only: they return counts and rates, never student rows. Aggregate questions are allowed across departments (governance/agent_policy.json), so this keeps the tools usable beyond Accounting without exposing individual records.
+
+What I learned: A lower OpenAI pass rate did not mean the system was less safe: when the planner proposed an out-of-scope or forbidden tool, the policy refused it (artifacts/eval_report_openai.json; agent/policy.py).
+
+What I would do differently: I would commit my work in smaller pieces and more often; my author history currently records it in commit `8ab54db` (git log --author="KathlynMiller"), which undersells what I did.
+
+I used GitHub Copilot and Claude to help draft and edit code and documents.
