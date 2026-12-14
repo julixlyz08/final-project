@@ -2,12 +2,6 @@
 
 One paragraph per person. Claim what `git log --author="<you>"` shows.
 
-## <Name>, <GitHub username>
-What I built (files and tools by name):
-What I decided (a charter or policy line I argued for, and why):
-What I learned:
-What I would do differently:
-
 ## Julie Loyez, julixlyz08
 
 What I built (files and tools by name): I was the governance and CI owner. I switched the template to the campus consortium (`config.py`, `governance/federation_policy.json`) and replaced the hospital gold set with campus questions after CI failed at 0.38. I grew the gold set to 23 questions with 7 adversarial ones (`evaluation/gold_set.json`) and added `policy_override` support to `evaluation/run_eval.py`, so we could test a budget overrun and a model-floor breach. I ran the seeded regression (removing `rank_drivers` turned CI red at 0.74, and the revert turned it green again). In `coordinator.py` I added the campus routing and wrote the system prompt for the OpenAI planner. I kept the agent policy up to date through v1.2, recorded the three scripted demo traces, ran the leakage test on its own branch, did the clean evidence run for the audit log, and rewrote the README.
@@ -49,3 +43,15 @@ What I learned: A lower OpenAI pass rate did not mean the system was less safe: 
 What I would do differently: I would commit my work in smaller pieces and more often; my author history currently records it in commit `8ab54db` (git log --author="KathlynMiller"), which undersells what I did.
 
 I used GitHub Copilot and Claude to help draft and edit code and documents.
+
+## Hannah Villasis, hannahbananalytics
+
+What I built (files and tools by name): I owned the prescriptive lens. My author log shows three commits. `d383b50` adds `specialists/prescriptive.py` and `agent/loop.py`: the `recommend_action` rule, which uses the risk band plus the top driver. A HIGH risk student with a situation driver gets `send_advising_outreach` (approval required). A HIGH or MEDIUM risk student with an engagement driver gets `refer_to_tutoring` (runs, logged). It never recommends `notify_instructor`. The same commit adds the approval prompt's "decision material" block, so the advisor sees the risk score, the top drivers and the reason for the recommended action before answering. `cdcabbb` adds `docs/approval_design.md`, which classifies all 19 tools, names the approver and lists what evidence would justify automating each one (Appendix E). `4f77396` updates that document for policy v1.2. On the campus data I ran the approval demo question: it approved ACC-00311 and ACC-01219, rejected ACC-00311 on a second run, and refused a Marketing request at `rank_records_by_risk`, which is allowed for Accounting only. All three outcomes are in the audit log.
+
+What I decided: In the proposal I first kept `notify_instructor` gated, with a fixed template message and no risk score or "at risk" label. Policy v1.2 then moved it to forbidden, because the data card prohibits labeling students to instructors and an approval gate would still allow it whenever someone clicked yes. I updated `docs/approval_design.md` to match. In my own `recommend_action` rule, a HIGH risk student with some other driver gets a tutoring referral, and a MEDIUM risk student with a situation driver gets no action, only monitoring. Outreach contacts a real student, so I kept it behind a human approval rather than logging it only.
+
+What I learned: A gate only counts if it can say no. Running the rejection path showed that a rejected action stops the task, so the demo had to include a rejection and not only approvals. I also learned that `models/federated_model.json` is gitignored, so a Codespace left over from the hospital run kept the old hospital model and failed with a matmul error until I reran `python run_federation.py`.
+
+What I would do differently: I would decide the `notify_instructor` question at the start. I changed my mind on it between the proposal and v1.2, and each change meant rewriting the approval design. I would also record the rejected and refused cases in the audit log in a fixed order from the first run, so they could be quoted without sorting through test runs.
+
+I used Claude to help draft and edit documents and to drive the Codespace in the browser. I can explain every file and number above.
