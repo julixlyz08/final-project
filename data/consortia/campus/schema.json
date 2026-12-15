@@ -64,12 +64,6 @@
       "sd": 0.7
     },
     {
-      "name": "met_advisor_this_term",
-      "type": "binary",
-      "mean": 0.4,
-      "sd": 0.49
-    },
-    {
       "name": "financial_hold",
       "type": "binary",
       "mean": 0.1,
